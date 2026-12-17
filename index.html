@@ -9,20 +9,26 @@
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:#fff;font-family:Arial,sans-serif}
 video{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain;outline:none}
 #notice{position:absolute;top:42%;left:0;right:0;text-align:center;font-size:22px;padding:16px}
-#start{display:none;margin:18px auto;padding:14px 26px;font-size:24px;color:#111;background:#fff;border:2px solid #aaa;border-radius:8px;cursor:pointer}
+#start,#full{display:none;margin:18px auto;padding:14px 26px;font-size:24px;color:#111;background:#fff;border:2px solid #aaa;border-radius:8px;cursor:pointer}
 </style>
 </head>
 <body>
 <video id="video" tabindex="0" loop playsinline webkit-playsinline preload="auto"></video>
-<div id="notice" role="status"><div id="status">Завантаження відео…</div><button id="start" type="button">Відтворити зі звуком</button></div>
+<div id="notice" role="status"><div id="status">Завантаження відео…</div><button id="start" type="button">Відтворити зі звуком</button><button id="full" type="button">На весь екран</button></div>
 <script>
 (function(){
-  var video=document.getElementById('video'), notice=document.getElementById('notice'), status=document.getElementById('status'), start=document.getElementById('start');
+  var video=document.getElementById('video'), notice=document.getElementById('notice'), status=document.getElementById('status'), start=document.getElementById('start'), full=document.getElementById('full');
   var urlApi=window.URL||window.webkitURL, localUrl=null, loading=false, retry=null, ready=false, activated=false, userPaused=false;
   video.muted=false; video.defaultMuted=false; video.volume=1;
-  function show(text,button){notice.style.display='block';status.textContent=text;start.style.display=button?'block':'none';if(button){start.focus();}}
+  function show(text,button){notice.style.display='block';status.textContent=text;start.style.display=button?'block':'none';full.style.display=button&&ready?'block':'none';if(button){start.focus();}}
   function play(){if(userPaused){return;}try{var p=video.play();if(p&&p.catch){p.catch(function(){if(!video.error&&!userPaused){start.textContent='Відтворити зі звуком';show('Натисніть, щоб відтворити зі звуком',true);}});}}catch(e){if(!userPaused){show('Натисніть, щоб відтворити зі звуком',true);}}}
-  function toggle(){if(!ready||video.error){return;}if(!video.paused&&!userPaused){userPaused=true;video.pause();start.textContent='Продовжити';show('Пауза',true);return;}activated=true;userPaused=false;video.muted=false;video.defaultMuted=false;video.volume=1;play();}
+  function fullscreen(){
+    if(document.fullscreenElement||document.webkitFullscreenElement||document.webkitCurrentFullScreenElement){return;}
+    var el=document.documentElement, req=el.requestFullscreen||el.webkitRequestFullscreen||el.webkitRequestFullScreen||el.msRequestFullscreen;
+    function nativeFull(){try{var f=video.webkitEnterFullscreen||video.webkitEnterFullScreen||video.requestFullscreen||video.webkitRequestFullscreen||video.webkitRequestFullScreen;if(f){var q=f.call(video);if(q&&q.catch){q.catch(function(){});}}}catch(e){}}
+    try{if(req){var p=req.call(el);if(p&&p.catch){p.catch(nativeFull);}}else{nativeFull();}}catch(e){nativeFull();}
+  }
+  function toggle(){if(!ready||video.error){return;}if(!video.paused&&!userPaused){userPaused=true;video.pause();start.textContent='Продовжити';show('Пауза',true);return;}var first=!activated;activated=true;userPaused=false;video.muted=false;video.defaultMuted=false;video.volume=1;play();if(first){fullscreen();}}
   function useSource(src){ready=true;video.src=src;video.load();if(userPaused){start.textContent='Продовжити';show('Пауза',true);}else if(activated){play();}else{start.textContent='Відтворити зі звуком';show('Відео готове. Натисніть OK для відтворення зі звуком',true);}}
   function direct(){useSource('video.mp4');}
   function schedule(){if(retry){clearTimeout(retry);}retry=setTimeout(function(){retry=null;load();},15000);}
@@ -43,11 +49,12 @@ video{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain;o
   video.addEventListener('ended',function(){video.currentTime=0;play();});
   video.addEventListener('error',function(){if(localUrl){try{urlApi.revokeObjectURL(localUrl);}catch(e){}localUrl=null;direct();return;}ready=false;show('Не вдалося відтворити відео. Повторна спроба…',true);schedule();});
   start.addEventListener('click',function(){if(ready&&!video.error){toggle();}else{load();}});
+  full.addEventListener('click',function(){fullscreen();});
   video.addEventListener('click',toggle);
   window.addEventListener('online',function(){if(!ready||video.error){load();}else if(activated&&!userPaused&&video.paused){play();}});
   document.addEventListener('visibilitychange',function(){if(!document.hidden&&activated&&!userPaused&&ready&&video.paused){play();}});
   function isPlaybackKey(e){var k=e.key||'',c=e.keyCode||e.which;return k==='Enter'||k===' '||k==='Spacebar'||k==='Space'||e.code==='Space'||k==='MediaPlayPause'||c===13||c===32||c===179||c===10252;}
-  window.addEventListener('keydown',function(e){if(ready&&isPlaybackKey(e)){e.preventDefault();e.stopPropagation();if(!e.repeat){toggle();}}},true);
+  window.addEventListener('keydown',function(e){if(ready&&(e.key==='f'||e.key==='F'||e.keyCode===70)){e.preventDefault();fullscreen();return;}if(ready&&isPlaybackKey(e)){e.preventDefault();e.stopPropagation();if(!e.repeat){if(e.target===full){fullscreen();}else{toggle();}}}},true);
   window.addEventListener('keyup',function(e){if(ready&&isPlaybackKey(e)){e.preventDefault();e.stopPropagation();}},true);
   load();
 })();
