@@ -7,13 +7,13 @@
 <title>Інформаційний екран</title>
 <style>
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:#fff;font-family:Arial,sans-serif}
-video{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain}
+video{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain;outline:none}
 #notice{position:absolute;top:42%;left:0;right:0;text-align:center;font-size:22px;padding:16px}
 #start{display:none;margin:18px auto;padding:14px 26px;font-size:24px;color:#111;background:#fff;border:2px solid #aaa;border-radius:8px;cursor:pointer}
 </style>
 </head>
 <body>
-<video id="video" loop playsinline webkit-playsinline preload="auto"></video>
+<video id="video" tabindex="0" loop playsinline webkit-playsinline preload="auto"></video>
 <div id="notice" role="status"><div id="status">Завантаження відео…</div><button id="start" type="button">Відтворити зі звуком</button></div>
 <script>
 (function(){
@@ -39,14 +39,16 @@ video{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain}
     xhr.onerror=xhr.ontimeout=function(){loading=false;direct();};
     try{xhr.send();}catch(e){loading=false;direct();}
   }
-  video.addEventListener('playing',function(){if(userPaused){video.pause();return;}notice.style.display='none';if(retry){clearTimeout(retry);retry=null;}});
+  video.addEventListener('playing',function(){if(userPaused){video.pause();return;}notice.style.display='none';try{video.focus();}catch(e){}if(retry){clearTimeout(retry);retry=null;}});
   video.addEventListener('ended',function(){video.currentTime=0;play();});
   video.addEventListener('error',function(){if(localUrl){try{urlApi.revokeObjectURL(localUrl);}catch(e){}localUrl=null;direct();return;}ready=false;show('Не вдалося відтворити відео. Повторна спроба…',true);schedule();});
   start.addEventListener('click',function(){if(ready&&!video.error){toggle();}else{load();}});
   video.addEventListener('click',toggle);
   window.addEventListener('online',function(){if(!ready||video.error){load();}else if(activated&&!userPaused&&video.paused){play();}});
   document.addEventListener('visibilitychange',function(){if(!document.hidden&&activated&&!userPaused&&ready&&video.paused){play();}});
-  document.addEventListener('keydown',function(e){var k=e.key||'',c=e.keyCode;if(ready&&(k==='Enter'||k===' '||k==='Spacebar'||k==='MediaPlayPause'||c===13||c===32||c===179||c===10252)){e.preventDefault();if(!e.repeat){toggle();}}});
+  function isPlaybackKey(e){var k=e.key||'',c=e.keyCode||e.which;return k==='Enter'||k===' '||k==='Spacebar'||k==='Space'||e.code==='Space'||k==='MediaPlayPause'||c===13||c===32||c===179||c===10252;}
+  window.addEventListener('keydown',function(e){if(ready&&isPlaybackKey(e)){e.preventDefault();e.stopPropagation();if(!e.repeat){toggle();}}},true);
+  window.addEventListener('keyup',function(e){if(ready&&isPlaybackKey(e)){e.preventDefault();e.stopPropagation();}},true);
   load();
 })();
 </script>
