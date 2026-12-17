@@ -13,15 +13,15 @@ video{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain}
 </style>
 </head>
 <body>
-<video id="video" autoplay loop muted playsinline webkit-playsinline preload="auto"></video>
-<div id="notice" role="status"><div id="status">Завантаження відео…</div><button id="start" type="button">Відтворити</button></div>
+<video id="video" autoplay loop playsinline webkit-playsinline preload="auto"></video>
+<div id="notice" role="status"><div id="status">Завантаження відео…</div><button id="start" type="button">Відтворити зі звуком</button></div>
 <script>
 (function(){
   var video=document.getElementById('video'), notice=document.getElementById('notice'), status=document.getElementById('status'), start=document.getElementById('start');
   var urlApi=window.URL||window.webkitURL, localUrl=null, loading=false, retry=null, ready=false;
-  video.muted=true; video.defaultMuted=true;
+  video.muted=false; video.defaultMuted=false; video.volume=1;
   function show(text,button){notice.style.display='block';status.textContent=text;start.style.display=button?'block':'none';if(button){start.focus();}}
-  function play(){try{var p=video.play();if(p&&p.catch){p.catch(function(){if(!video.error){show('Натисніть, щоб почати відтворення',true);}});}}catch(e){show('Натисніть, щоб почати відтворення',true);}}
+  function play(){try{var p=video.play();if(p&&p.catch){p.catch(function(){if(!video.error){show('Натисніть, щоб відтворити зі звуком',true);}});}}catch(e){show('Натисніть, щоб відтворити зі звуком',true);}}
   function useSource(src){ready=true;video.src=src;video.load();play();}
   function direct(){useSource('video.mp4');}
   function schedule(){if(retry){clearTimeout(retry);}retry=setTimeout(function(){retry=null;load();},15000);}
@@ -41,8 +41,8 @@ video{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain}
   video.addEventListener('playing',function(){notice.style.display='none';if(retry){clearTimeout(retry);retry=null;}});
   video.addEventListener('ended',function(){video.currentTime=0;play();});
   video.addEventListener('error',function(){if(localUrl){try{urlApi.revokeObjectURL(localUrl);}catch(e){}localUrl=null;direct();return;}ready=false;show('Не вдалося відтворити відео. Повторна спроба…',true);schedule();});
-  start.addEventListener('click',function(){if(ready&&!video.error){play();}else{load();}});
-  video.addEventListener('click',function(){if(video.paused&&ready){play();}});
+  start.addEventListener('click',function(){if(ready&&!video.error){video.muted=false;video.volume=1;play();}else{load();}});
+  video.addEventListener('click',function(){if(ready){video.muted=false;video.volume=1;if(video.paused){play();}}});
   window.addEventListener('online',function(){if(!ready||video.error){load();}else if(video.paused){play();}});
   document.addEventListener('visibilitychange',function(){if(!document.hidden&&ready&&video.paused){play();}});
   load();
