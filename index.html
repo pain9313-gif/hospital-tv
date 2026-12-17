@@ -18,11 +18,12 @@ video{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain}
 <script>
 (function(){
   var video=document.getElementById('video'), notice=document.getElementById('notice'), status=document.getElementById('status'), start=document.getElementById('start');
-  var urlApi=window.URL||window.webkitURL, localUrl=null, loading=false, retry=null, ready=false, activated=false;
+  var urlApi=window.URL||window.webkitURL, localUrl=null, loading=false, retry=null, ready=false, activated=false, userPaused=false;
   video.muted=false; video.defaultMuted=false; video.volume=1;
   function show(text,button){notice.style.display='block';status.textContent=text;start.style.display=button?'block':'none';if(button){start.focus();}}
-  function play(){try{var p=video.play();if(p&&p.catch){p.catch(function(){if(!video.error){show('Натисніть, щоб відтворити зі звуком',true);}});}}catch(e){show('Натисніть, щоб відтворити зі звуком',true);}}
-  function useSource(src){ready=true;video.src=src;video.load();if(activated){play();}else{show('Відео готове. Натисніть OK для відтворення зі звуком',true);}}
+  function play(){if(userPaused){return;}try{var p=video.play();if(p&&p.catch){p.catch(function(){if(!video.error&&!userPaused){start.textContent='Відтворити зі звуком';show('Натисніть, щоб відтворити зі звуком',true);}});}}catch(e){if(!userPaused){show('Натисніть, щоб відтворити зі звуком',true);}}}
+  function toggle(){if(!ready||video.error){return;}if(!video.paused&&!userPaused){userPaused=true;video.pause();start.textContent='Продовжити';show('Пауза',true);return;}activated=true;userPaused=false;video.muted=false;video.defaultMuted=false;video.volume=1;play();}
+  function useSource(src){ready=true;video.src=src;video.load();if(userPaused){start.textContent='Продовжити';show('Пауза',true);}else if(activated){play();}else{start.textContent='Відтворити зі звуком';show('Відео готове. Натисніть OK для відтворення зі звуком',true);}}
   function direct(){useSource('video.mp4');}
   function schedule(){if(retry){clearTimeout(retry);}retry=setTimeout(function(){retry=null;load();},15000);}
   function load(){
@@ -38,14 +39,14 @@ video{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain}
     xhr.onerror=xhr.ontimeout=function(){loading=false;direct();};
     try{xhr.send();}catch(e){loading=false;direct();}
   }
-  video.addEventListener('playing',function(){notice.style.display='none';if(retry){clearTimeout(retry);retry=null;}});
+  video.addEventListener('playing',function(){if(userPaused){video.pause();return;}notice.style.display='none';if(retry){clearTimeout(retry);retry=null;}});
   video.addEventListener('ended',function(){video.currentTime=0;play();});
   video.addEventListener('error',function(){if(localUrl){try{urlApi.revokeObjectURL(localUrl);}catch(e){}localUrl=null;direct();return;}ready=false;show('Не вдалося відтворити відео. Повторна спроба…',true);schedule();});
-  start.addEventListener('click',function(){if(ready&&!video.error){activated=true;video.muted=false;video.defaultMuted=false;video.volume=1;play();}else{load();}});
-  video.addEventListener('click',function(){if(ready){activated=true;video.muted=false;video.defaultMuted=false;video.volume=1;if(video.paused){play();}}});
-  window.addEventListener('online',function(){if(!ready||video.error){load();}else if(activated&&video.paused){play();}});
-  document.addEventListener('visibilitychange',function(){if(!document.hidden&&activated&&ready&&video.paused){play();}});
-  document.addEventListener('keydown',function(e){if((e.key==='Enter'||e.keyCode===13)&&ready&&!activated){e.preventDefault();start.click();}});
+  start.addEventListener('click',function(){if(ready&&!video.error){toggle();}else{load();}});
+  video.addEventListener('click',toggle);
+  window.addEventListener('online',function(){if(!ready||video.error){load();}else if(activated&&!userPaused&&video.paused){play();}});
+  document.addEventListener('visibilitychange',function(){if(!document.hidden&&activated&&!userPaused&&ready&&video.paused){play();}});
+  document.addEventListener('keydown',function(e){var k=e.key||'',c=e.keyCode;if(ready&&(k==='Enter'||k===' '||k==='Spacebar'||k==='MediaPlayPause'||c===13||c===32||c===179||c===10252)){e.preventDefault();if(!e.repeat){toggle();}}});
   load();
 })();
 </script>
